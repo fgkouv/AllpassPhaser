@@ -54,18 +54,23 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
     
     //==============================================================================
-    void setModulationRate(float newRate);
+    void setModulationRate();
+    void setFeedbackLevel();
+    void setDepthLevel();
     
-    void setFeedbackLevel(float newFeedback);
-    
-    void setDepthLevel(float newDepth);
+    juce::AudioProcessorValueTreeState apvts;
     
 private:
 
-    AudioProcessorValueTreeState m_parameters;
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    
+    std::atomic<float>* modulationRateParam = nullptr;
+    std::atomic<float>* feedbackParam = nullptr;
+    std::atomic<float>* dryWetParam = nullptr;
+    
+    void updateParams();
     
     AllpassPhaserWithFeedback m_allpassPhaser;
-
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AllpassPhaserAudioProcessor)
 };

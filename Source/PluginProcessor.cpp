@@ -24,35 +24,30 @@ AllpassPhaserAudioProcessor::AllpassPhaserAudioProcessor()
                      #endif
                        )
 #endif
-, m_parameters (*this, nullptr)
+, apvts(*this, nullptr, "PARAMS", createParameterLayout())
 {
-    m_parameters.createAndAddParameter ("rate",                        // parameter ID
-                                        "Modulation Rate",                      // parameter name
-                                        " Hz",                                           // parameter label (suffix)
-                                        NormalisableRange<float> (1.f, 1000.f, 1.f, 0.25f),  // range
-                                        10.f,                                            // default value
-                                        nullptr,
-                                        nullptr);
+    modulationRateParam = apvts.getRawParameterValue("modulationRate");
+    feedbackParam = apvts.getRawParameterValue("feedback");
+    dryWetParam = apvts.getRawParameterValue("dryWet");
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout AllpassPhaserAudioProcessor::createParameterLayout()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
     
-    m_parameters.createAndAddParameter ("feedback",                       // parameter ID
-                                        "Feedback",                     // parameter name
-                                        "",                                           // parameter label (suffix)
-                                        NormalisableRange<float> (0.f, 0.99f, 0.01f),  // range
-                                        0.f,                                            // default value
-                                        nullptr,
-                                        nullptr);
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ "modulationRate", 1 }, "Modulation Rate",
+        juce::NormalisableRange<float>(1.f, 1000.f, 1.f, 0.25f), 10.f));
     
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ "feedback", 1 }, "Feedback",
+        juce::NormalisableRange<float>(0.f, 0.99f, 0.01f), 0.f));
     
-    m_parameters.createAndAddParameter ("dryWet",                          // parameter ID
-                                        "Dry/Wet mix",                 // parameter name
-                                        "",                                           // parameter label (suffix)
-                                        NormalisableRange<float> (0.f, 1.f, 0.01f),     // range
-                                        1.f,                                            // default value
-                                        nullptr,
-                                        nullptr);
-    
-    
-    m_parameters.state = ValueTree (Identifier ("AllpassPhaser"));
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ "dryWet", 1 }, "Dry/Wet",
+        juce::NormalisableRange<float>(0.f, 1.f, 0.01f), 1.f));
+
+    return layout;
 }
 
 AllpassPhaserAudioProcessor::~AllpassPhaserAudioProcessor()
@@ -150,6 +145,7 @@ bool AllpassPhaserAudioProcessor::isBusesLayoutSupported (const BusesLayout& lay
 
 void AllpassPhaserAudioProcessor::processBlock (AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
+    this->updateParams();
     m_allpassPhaser.processBlock(buffer);
 }
 
@@ -161,27 +157,21 @@ bool AllpassPhaserAudioProcessor::hasEditor() const
 
 AudioProcessorEditor* AllpassPhaserAudioProcessor::createEditor()
 {
-    return new AllpassPhaserAudioProcessorEditor (*this, m_parameters);
+    return new AllpassPhaserAudioProcessorEditor (*this);
 }
 
 //==============================================================================
 void AllpassPhaserAudioProcessor::getStateInformation (MemoryBlock& destData)
 {
-    ScopedPointer<XmlElement> xml (m_parameters.state.createXml());
-    copyXmlToBinary (*xml, destData);
+    if (const auto xml = apvts.copyState().createXml())
+        copyXmlToBinary(*xml, destData);
 }
 
-void AllpassPhaserAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void AllpassPhaserAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
-    ScopedPointer<XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
-    
-    if (xmlState != nullptr)
-    {
-        if (xmlState->hasTagName (m_parameters.state.getType()))
-        {
-            m_parameters.state = ValueTree::fromXml (*xmlState);
-        }
-    }
+    if (const auto xml = getXmlFromBinary(data, sizeInBytes))
+        if (xml->hasTagName(apvts.state.getType()))
+            apvts.replaceState(juce::ValueTree::fromXml(*xml));
 }
 
 //==============================================================================
@@ -193,19 +183,25 @@ AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 
 //==============================================================================
 
-
-void AllpassPhaserAudioProcessor::setModulationRate(float newRate)
+void AllpassPhaserAudioProcessor::updateParams()
 {
-    m_allpassPhaser.setModulationRate(newRate);
+    setModulationRate();
+    setFeedbackLevel();
+    setDepthLevel();
 }
 
-void AllpassPhaserAudioProcessor::setFeedbackLevel(float newFeedback)
+void AllpassPhaserAudioProcessor::setModulationRate()
 {
-    m_allpassPhaser.setFeedbackLevel(newFeedback);
+    m_allpassPhaser.setModulationRate(modulationRateParam->load(std::memory_order_relaxed));
 }
 
-void AllpassPhaserAudioProcessor::setDepthLevel(float newDepth)
+void AllpassPhaserAudioProcessor::setFeedbackLevel()
 {
-    m_allpassPhaser.setDepthLevel(newDepth);
+    m_allpassPhaser.setFeedbackLevel(feedbackParam->load(std::memory_order_relaxed));
+}
+
+void AllpassPhaserAudioProcessor::setDepthLevel()
+{
+    m_allpassPhaser.setDepthLevel(dryWetParam->load(std::memory_order_relaxed));
 }
 

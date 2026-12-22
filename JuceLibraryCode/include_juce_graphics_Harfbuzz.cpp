@@ -6,4 +6,4 @@
 */
 
 #include "AppConfig.h"
-#include <juce_video/juce_video.cpp>
+#include <juce_graphics/juce_graphics_Harfbuzz.cpp>

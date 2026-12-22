@@ -6,4 +6,4 @@
 */
 
 #include "AppConfig.h"
-#include <juce_opengl/juce_opengl.mm>
+#include <juce_audio_processors_headless/juce_audio_processors_headless.mm>

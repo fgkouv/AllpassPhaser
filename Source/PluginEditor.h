@@ -156,16 +156,14 @@ public:
 
 
 
-class AllpassPhaserAudioProcessorEditor  : public AudioProcessorEditor, public Slider::Listener
+class AllpassPhaserAudioProcessorEditor   final : public juce::AudioProcessorEditor
 {
 public:
-    AllpassPhaserAudioProcessorEditor (AllpassPhaserAudioProcessor& p, AudioProcessorValueTreeState& vts);
+    explicit AllpassPhaserAudioProcessorEditor (AllpassPhaserAudioProcessor& p);
     ~AllpassPhaserAudioProcessorEditor();
 
     void paint (Graphics&) override;
     void resized() override;
-    
-    void sliderValueChanged (Slider* slider) override;
     
 private:
     AllpassPhaserAudioProcessor& processor;
@@ -174,9 +172,9 @@ private:
     Slider m_feedbackSlider;
     Slider m_dryWetSlider;
     
-    ScopedPointer<juce::AudioProcessorValueTreeState::SliderAttachment> m_rateSliderAttachment;
-    ScopedPointer<juce::AudioProcessorValueTreeState::SliderAttachment> m_feedbackSliderAttachment;
-    ScopedPointer<juce::AudioProcessorValueTreeState::SliderAttachment> m_dryWetSliderAttachment;
+    juce::AudioProcessorValueTreeState::SliderAttachment m_rateSliderAttachment;
+    juce::AudioProcessorValueTreeState::SliderAttachment m_feedbackSliderAttachment;
+    juce::AudioProcessorValueTreeState::SliderAttachment m_dryWetSliderAttachment;
     
     Label m_rateLabel;
     Label m_feedbackLabel;

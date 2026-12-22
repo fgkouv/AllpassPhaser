@@ -6,4 +6,4 @@
 */
 
 #include "AppConfig.h"
-#include <juce_audio_plugin_client/juce_audio_plugin_client_RTAS_utils.mm>
+#include <juce_graphics/juce_graphics_libwebp_dsp_enc_avx2.c>
